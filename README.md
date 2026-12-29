@@ -1,8 +1,8 @@
 # MyBot
 
-Eine iPad-App, mit der Kinder einen Makeblock **mBot2** steuern: selbst fahren mit zwei Hebeln oder den Roboter allein erkunden lassen. Beim Erkunden weicht er Hindernissen aus und folgt Linien aus Klebeband, die man auf den Boden klebt.
+Eine Web-App, mit der man einen Makeblock **mBot2** steuert: selbst fahren mit zwei Hebeln oder den Roboter allein erkunden lassen. Beim Erkunden weicht er Hindernissen aus und folgt Linien aus Klebeband, die man auf den Boden klebt.
 
-Entstanden als Bastelprojekt von Vater und Sohn (7). Die App ist bewusst einfach gehalten: große Flächen, keine Menüs, kein Scrollen.
+Die App läuft im Browser auf Tablet, Handy oder Rechner und spricht per Bluetooth direkt mit dem Roboter. Sie ist bewusst einfach gehalten: große Flächen, keine Menüs, kein Scrollen. Am besten bedient sie sich im Querformat mit zwei Daumen.
 
 | Steuern | Erkunden |
 | --- | --- |
@@ -27,7 +27,7 @@ Entstanden als Bastelprojekt von Vater und Sohn (7). Die App ist bewusst einfach
 ## Was man braucht
 
 - **Makeblock mBot2** mit CyberPi, Ultraschallsensor vorne und Vierfach-Farbsensor unten (so wie er aus dem Karton kommt). Entwickelt mit Firmware 44.01.017.
-- **iPad** mit dem kostenlosen Browser **Bluefy** aus dem App Store. Safari kann kein Web Bluetooth, deshalb geht es dort nicht. Auf Android und am Rechner funktioniert Chrome.
+- **Ein Gerät mit einem Browser, der Web Bluetooth kann:** Chrome oder Edge auf Android, Windows, macOS, Linux und ChromeOS. Auf iPad und iPhone geht es mit dem kostenlosen Browser **Bluefy** aus dem App Store, weil Safari kein Web Bluetooth kann.
 - **Einen Rechner**, um das Roboterprogramm einmal aufzuspielen (siehe unten).
 - **Helles Klebeband** für die Strecken, zum Beispiel Malerkrepp auf dunklem Holzboden. Dunkles Band auf hellem Boden geht auch.
 - Für eine eigene Adresse: ein kostenloses **Cloudflare-Konto** und Node.js 22.
@@ -36,10 +36,10 @@ Entstanden als Bastelprojekt von Vater und Sohn (7). Die App ist bewusst einfach
 
 1. **Roboterprogramm aufspielen:** `robot/linie.py` auf den mBot2 laden, siehe [Roboterprogramm aufspielen](#roboterprogramm-aufspielen). Das ist nur einmal nötig.
 2. **App bereitstellen:** selbst bauen und veröffentlichen, siehe [Auf Cloudflare veröffentlichen](#auf-cloudflare-veröffentlichen).
-3. **Verbinden:** Roboter einschalten, die Adresse der App in Bluefy öffnen, „Verbinden“ tippen und den Eintrag „Makeblock_LE…“ wählen.
+3. **Verbinden:** Roboter einschalten, die Adresse der App im Browser öffnen, „Verbinden“ tippen und den Eintrag „Makeblock_LE…“ wählen.
 4. **Fahren.**
 
-Wichtig: Der Roboter kann immer nur mit einem Gerät verbunden sein. Die Makeblock-App, mBlock und das Upload-Werkzeug müssen geschlossen sein, sonst findet Bluefy ihn nicht.
+Wichtig: Der Roboter kann immer nur mit einem Gerät verbunden sein. Die Makeblock-App, mBlock und das Upload-Werkzeug müssen geschlossen sein, sonst findet der Browser ihn nicht.
 
 ## Bedienung
 
@@ -119,7 +119,7 @@ Die Lampen zeigen, was er tut: blau = wartet, grün = folgt der Linie, weiß/bla
 
 ## Sicherheit
 
-- **Verbindung weg, Roboter steht:** Beim Steuern hält er an, wenn eine halbe Sekunde lang kein Befehl mehr kommt. Beim Erkunden hält er an, wenn sich die App zwei Sekunden lang nicht meldet (iPad gesperrt, Bluefy geschlossen, außer Reichweite).
+- **Verbindung weg, Roboter steht:** Beim Steuern hält er an, wenn eine halbe Sekunde lang kein Befehl mehr kommt. Beim Erkunden hält er an, wenn sich die App zwei Sekunden lang nicht meldet (Gerät gesperrt, Browser geschlossen, außer Reichweite).
 - **Hindernis-Schutz beim Steuern:** Ist vorne zu wenig Platz, fährt er nicht mehr vorwärts. Bei hohem Tempo greift das früher. Drehen und Rückwärtsfahren gehen weiter.
 - **Grenzen:** Der Ultraschallsensor sieht nur geradeaus. Tischbeine, schräge Flächen, weiche Stoffe und Treppenstufen nach unten erkennt er nicht zuverlässig. Bei vollem Tempo ist der Roboter schnell. Kinder sollten in der Nähe von Treppen und zerbrechlichen Dingen nicht allein fahren.
 - **Knopf A** am Roboter hält ihn immer an.
@@ -135,7 +135,7 @@ mbot2 scan                     # zeigt Roboter in der Nähe
 mbot2 upload robot/linie.py    # lädt hoch, der Roboter startet neu
 ```
 
-Das Hochladen dauert rund zwei Minuten. Dabei muss der Akkuschalter des mBot2 an sein, und kein anderes Gerät darf mit ihm verbunden sein (Bluefy-Tab schließen).
+Das Hochladen dauert rund zwei Minuten. Dabei muss der Akkuschalter des mBot2 an sein, und kein anderes Gerät darf mit ihm verbunden sein (den Tab mit der App schließen).
 
 **Mit mBlock:** Das sollte ebenfalls gehen (Python-Editor, Modus „Hochladen“), wir haben es aber nicht ausprobiert.
 
@@ -154,7 +154,7 @@ npm run format     # Code formatieren (Prettier)
 
 - **Vorschau ohne Roboter:** `http://localhost:5175/?demo` zeigt das Cockpit mit erfundenen Messwerten, `?demo=erkunden` den zweiten Modus. Praktisch für Layout-Arbeit.
 - **Mit Roboter am Rechner:** Chrome kann Web Bluetooth. `localhost` gilt als sichere Adresse, es geht also direkt aus dem Entwicklungsserver.
-- **Auf dem iPad** braucht die Seite HTTPS, also eine veröffentlichte Adresse.
+- **Auf anderen Geräten** (Tablet, Handy) braucht die Seite HTTPS, also eine veröffentlichte Adresse.
 
 ### Aufbau
 
@@ -186,7 +186,7 @@ Die App läuft als statische Seite bei Cloudflare (Workers mit statischen Dateie
    npm run deploy
    ```
    Das baut die App und lädt den Ordner `dist/` hoch. Am Ende steht die Adresse in der Ausgabe.
-5. **Auf dem iPad** die Adresse in Bluefy öffnen und als Lesezeichen ablegen.
+5. **Auf dem Gerät** die Adresse im Browser öffnen (auf iPad und iPhone in Bluefy) und als Lesezeichen ablegen.
 
 Hat man mehrere Cloudflare-Konten, wählt man das Konto vorher mit `export CLOUDFLARE_ACCOUNT_ID=…`. Eine eigene Domain lässt sich im Cloudflare-Dashboard beim Worker unter „Domains & Routes“ eintragen.
 
@@ -239,11 +239,11 @@ Eine Besonderheit des Farbsensors, die viel Zeit gekostet hat: Nur `get_gray` li
 
 | Problem | Ursache und Abhilfe |
 | --- | --- |
-| „Dieser Browser kann kein Bluetooth“ | Auf dem iPad Bluefy statt Safari benutzen. |
-| Der Roboter taucht in der Liste nicht auf | Akkuschalter an? Ein anderes Gerät oder eine andere App ist noch verbunden: Makeblock-App, mBlock, einen zweiten Bluefy-Tab oder das Upload-Werkzeug schließen. Notfalls den Roboter aus- und einschalten. |
+| „Dieser Browser kann kein Bluetooth“ | Chrome oder Edge benutzen, auf iPad und iPhone Bluefy statt Safari. |
+| Der Roboter taucht in der Liste nicht auf | Akkuschalter an? Ein anderes Gerät oder eine andere App ist noch verbunden: Makeblock-App, mBlock, einen zweiten Browser-Tab oder das Upload-Werkzeug schließen. Notfalls den Roboter aus- und einschalten. |
 | Verbunden, aber nichts reagiert | Auf dem Roboter läuft noch das alte oder ein anderes Programm. `robot/linie.py` aufspielen. App und Roboterprogramm müssen zusammenpassen. |
 | Er fährt nicht vorwärts | Vorne ist etwas im Weg, der Abstandsbalken ist rot. Zurücksetzen oder drehen. |
-| Er bleibt immer wieder stehen | Funkverbindung schwach: mit dem iPad näher herangehen. |
+| Er bleibt immer wieder stehen | Funkverbindung schwach: mit dem Gerät näher herangehen. |
 | Er hält den Boden für eine Linie | Boden zu unruhig. `ERKUNDEN_LINIE = False` schaltet das Linienfolgen beim Erkunden ab, ein höherer `SCHWELLE`-Wert macht ihn strenger. |
 | Haltestelle oder Turbo werden nicht erkannt | Querstreifen breiter kleben, sodass er über den ganzen Sensor reicht. Zeichen weiter auseinander setzen. Langsamer fahren. |
 | Abstand zeigt dauerhaft 300 | Der Ultraschallsensor meldet „nichts in Sicht“. Stecker prüfen, Roboter aus- und einschalten. |

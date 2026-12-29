@@ -2,7 +2,7 @@
   "name": "mybot",
   "private": true,
   "license": "MIT",
-  "description": "iPad-App zum Steuern eines Makeblock mBot2 über Web Bluetooth",
+  "description": "Web-App zum Steuern eines Makeblock mBot2 über Web Bluetooth",
   "version": "0.1.0",
   "type": "module",
   "scripts": {

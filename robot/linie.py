@@ -13,7 +13,7 @@
 # Ein Querstrich aus Klebeband über die Linie ist eine Haltestelle: Er hält kurz an und fährt dann weiter.
 # Zwei Querstriche kurz hintereinander schalten den Turbo an, die nächsten zwei wieder aus.
 #
-# Fernsteuerung: Die iPad-App "MyBot" schickt über Bluetooth Fahrbefehle. Sie gelten nur, solange
+# Fernsteuerung: Die Web-App "MyBot" schickt über Bluetooth Fahrbefehle. Sie gelten nur, solange
 # der Roboter auf B wartet. Kommt eine halbe Sekunde lang kein Befehl mehr (Verbindung weg, App zu),
 # bleibt er von selbst stehen. Die App kann auch die Linienfahrt und das Erkunden starten und stoppen.
 #
@@ -72,7 +72,7 @@ TURBO_AUS_LAGE = 1.0    # liegt die Linie im Turbo so weit seitlich (Kurve!) ...
 TURBO_AUS_RUNDEN = 3    # ... und das so viele Messrunden hintereinander, geht der Turbo von selbst aus
 RADUMFANG_CM = 20       # ungefähr, nur zum Umrechnen von Tempo in Strecke
 
-FERN_PAUSE_MS = 500     # Fernsteuerung: kommt so lange kein Befehl vom iPad, bleibt er stehen
+FERN_PAUSE_MS = 500     # Fernsteuerung: kommt so lange kein Befehl von der App, bleibt er stehen
 FERN_STOPP_CM = 12      # Fernsteuerung: ist vorne weniger Platz als so, fährt er nicht mehr vorwärts (0 = aus)
 FERN_BREMSWEG = 0.15    # ... und bei hohem Tempo entsprechend früher: so viele cm mehr pro Tempo-Punkt
 FERN_HOECHSTDREHZAHL = 200  # so schnell dürfen die Räder bei der Fernsteuerung drehen (mehr schaffen die Motoren nicht)
@@ -200,7 +200,7 @@ def lies_linie(helle_linie, seite):
     return True, lage, False
 
 
-# --- Fernsteuerung vom iPad ---
+# --- Fernsteuerung aus der App ---
 # Die App ruft mehrmals pro Sekunde cyberpi.f(links, rechts, schalter, tempo) auf.
 # schalter: 1 = Sirene, 2 = Hupe (3 = beides). tempo: Fahrstufe für Linienfahrt und Erkunden.
 # Mit cyberpi.m(modus, tempo) startet und stoppt sie die Automatik: 0 = Stopp, 1 = Linie folgen, 2 = Erkunden.
@@ -301,7 +301,7 @@ def los():
     sperre_ms = 300             # so lange zählt nach einem Strich kein neuer
     strich_start = 0            # wann der Querstrich anfing
     letzter_quer = 0            # wann er zuletzt einen Querstrich sah
-    fern_faehrt = False         # drehen sich die Räder gerade auf Befehl vom iPad?
+    fern_faehrt = False         # drehen sich die Räder gerade auf Befehl der App?
     fern_hupt = False
     fern_messen = 0             # wann Abstand und Akku das nächste Mal gelesen werden
     fern_runde = 0

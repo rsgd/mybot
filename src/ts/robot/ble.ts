@@ -1,5 +1,5 @@
 // Bluetooth-Verbindung zum mBot2 (CyberPi) über Web Bluetooth.
-// Auf dem iPad läuft das nur im Browser „Bluefy“, Safari kann kein Web Bluetooth.
+// Läuft in Chrome und Edge. Auf iPad und iPhone nur im Browser „Bluefy“, Safari kann kein Web Bluetooth.
 // Kennungen und Rahmenformat stammen aus dem Werkzeug mbot2-ble (Projekt my-mbot2).
 
 const SERVICE = '0000ffe1-0000-1000-8000-00805f9b34fb';

@@ -52,13 +52,9 @@ if (new URLSearchParams(location.search).has('demo')) {
 } else if (!Roboter.moeglich()) {
     zeigeVerbinden(
         'Dieser Browser kann kein Bluetooth',
-        'Öffne MyBot auf dem iPad bitte in der App „Bluefy“.',
+        'Nimm Chrome oder Edge, auf iPad und iPhone die App „Bluefy“.',
         null,
     );
 } else {
-    zeigeVerbinden(
-        'Wo ist dein mBot?',
-        'Schalte ihn ein und halte das iPad in seine Nähe.',
-        'Verbinden',
-    );
+    zeigeVerbinden('Wo ist dein mBot?', 'Schalte ihn ein und bleib in seiner Nähe.', 'Verbinden');
 }
