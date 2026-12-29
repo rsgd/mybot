@@ -154,6 +154,19 @@ svg {
         --ton-text: var(--violett-text);
     }
 
+    // Hohes Tempo: alles rot.
+    &[data-ton='schnell'] {
+        --ton-flaeche: var(--signal-halt);
+        --ton-spur: var(--rot-spur);
+        --ton-kreis: var(--rot-kreis);
+        --ton-stark: var(--rot-stark);
+        --ton-text: var(--signal-halt-text);
+
+        .abstand.ist-eng .abstand__bahn i {
+            background: var(--signal-halt-text);
+        }
+    }
+
     // Selbst fahren zeigt die Hebel, die Automatik Start/Stopp und Fahrstufe.
     &[data-modus='selbst'] .nur-auto,
     &:not([data-modus='selbst']) .nur-selbst {
@@ -284,6 +297,7 @@ svg {
 
 .anzeige {
     position: relative;
+    transition: background-color 0.2s;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -478,6 +492,14 @@ svg {
 
         i {
             background: var(--cyan-text);
+        }
+    }
+
+    &.ist-schnell &__griff {
+        background: var(--signal-halt);
+
+        i {
+            background: var(--signal-halt-text);
         }
     }
 

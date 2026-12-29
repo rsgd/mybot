@@ -19,6 +19,7 @@ export const EINSTELLUNG = {
     HOECHSTDREHZAHL: 120, // muss zu HOECHSTDREHZAHL im Roboterprogramm passen
     ABSTAND_VOLL_CM: 100, // ab so viel Platz vorne ist der Abstandsbalken ganz gefüllt
     ABSTAND_ROT_CM: 25, // darunter wird der Balken rot
+    TEMPO_ROT: 130, // ab diesem Tempo färben sich Anzeige und Fahrhebel rot
 };
 
 export interface Verbindung {

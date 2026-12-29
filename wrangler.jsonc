@@ -1,5 +1,5 @@
 {
-  // Statische App auf Cloudflare (privates Konto), Adresse: https://mybot.post-580.workers.dev
+  // Statische App bei Cloudflare. Der Name bestimmt die Adresse: https://<name>.<konto>.workers.dev
   "name": "mybot",
   "compatibility_date": "2026-12-17",
   "assets": { "directory": "./dist" }

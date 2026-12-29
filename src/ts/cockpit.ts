@@ -211,7 +211,10 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
         // Farbe der Anzeige: Cyan beim Selbstfahren, Violett beim Erkunden, Mint auf der Linie.
         const aufLinie =
             modus !== 'selbst' && !!werte && (werte.zustand === 1 || werte.zustand === 2);
-        cockpit.dataset.ton = aufLinie ? 'linie' : modus;
+        // Rot bei hohem Tempo.
+        const schnell = Math.abs(tempo) >= EINSTELLUNG.TEMPO_ROT;
+        cockpit.dataset.ton = schnell ? 'schnell' : aufLinie ? 'linie' : modus;
+        hebel.classList.toggle('ist-schnell', schnell && modus === 'selbst');
 
         const laeuft = faehrtSelbst();
         startTaste.classList.toggle('ist-stopp', laeuft);
@@ -246,7 +249,8 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
     griff.addEventListener('pointermove', (ev) => {
         if (!zieht) return;
         const hoehe = hebel.clientHeight;
-        const wegVor = hoehe * 0.24;
+        // Vorwärts reicht der Weg bis knapp unter die Kopfzeile des Felds (Nulllinie bei 56 % der Höhe).
+        const wegVor = Math.max(40, hoehe * 0.56 - 53 - 28 - 8);
         const wegZurueck = hoehe * 0.11;
         const weg = startY - ev.clientY;
         if (weg >= 0) {
