@@ -1,0 +1,73 @@
+@use 'tokens';
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    // Immer Vollbild: die App scrollt nie.
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+body {
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font:
+        500 15px/21px Inter,
+        system-ui,
+        sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+}
+
+#app {
+    height: 100dvh;
+    padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+        max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+}
+
+.verbinden {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+
+    &__titel {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    &__text {
+        margin: 0 0 16px;
+        color: var(--text-secondary);
+    }
+}
+
+.button {
+    min-width: 320px;
+    height: var(--size-element);
+    border: 0;
+    border-radius: var(--radius-element);
+    background: var(--bg-element);
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    touch-action: manipulation;
+
+    &--stark {
+        background: var(--text-primary);
+        color: var(--text-on-light);
+    }
+}
