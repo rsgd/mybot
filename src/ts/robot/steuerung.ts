@@ -7,12 +7,14 @@ import { EVAL } from '@ts/robot/ble';
 // ===================== ZUM AUSPROBIEREN =====================
 export const EINSTELLUNG = {
     TEMPO_VOR: 80, // Tempo bei ganz hochgeschobenem Hebel (Rad-Umdrehungen pro Minute)
+    TEMPO_ANTIPPEN: 15, // Tempo, sobald der Finger auf dem Hebel liegt, noch ohne Schieben
     TEMPO_ZURUECK: 40, // Tempo bei ganz heruntergezogenem Hebel
     DREH_TEMPO: 25, // Drehen auf der Stelle (Lenktaste ohne Hebel)
     KURVE_INNEN: 0.35, // in der Kurve dreht das innere Rad nur so viel vom Tempo (0 = steht, 1 = keine Kurve)
     TAKT_MS: 100, // Abstand zwischen zwei Befehlen beim Fahren
     RUHE_TAKT_MS: 300, // Abstand im Stand (nur Abstand und Akku abfragen)
-    ZU_ENG_CM: 12, // muss zu FERN_STOPP_CM im Roboterprogramm passen
+    ABSTAND_VOLL_CM: 100, // ab so viel Platz vorne ist der Abstandsbalken ganz gefüllt
+    ABSTAND_ROT_CM: 25, // darunter wird der Balken rot
 };
 
 export interface Verbindung {

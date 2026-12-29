@@ -85,11 +85,11 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
                             <span class="titel">Tempo</span>
                         </div>
                     </div>
-                    <div class="abstand">
-                        <span class="abstand__zahl" data-abstand>–</span>
-                        <span class="titel">cm frei</span>
-                    </div>
-                    <p class="anzeige__hinweis" data-hinweis>Hebel schieben zum Fahren</p>
+                </div>
+                <div class="abstand" data-abstand-balken>
+                    <div class="abstand__bahn"><i data-fuellung></i></div>
+                    <span class="abstand__zahl" data-abstand>–</span>
+                    <span class="abstand__einheit">cm</span>
                 </div>
             </section>
 
@@ -111,11 +111,11 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
     const finde = <T extends HTMLElement>(wahl: string) => app.querySelector<T>(wahl)!;
     const tempoEl = finde('[data-tempo]');
     const bogen = app.querySelector<SVGCircleElement>('[data-bogen]')!;
-    const hinweis = finde('[data-hinweis]');
+    const balken = finde('[data-abstand-balken]');
+    const fuellung = finde('[data-fuellung]');
     const hebel = finde('[data-hebel]');
     const griff = finde('[data-griff]');
     const richtung = finde('[data-richtung]');
-    let abstand = 300;
 
     finde('[data-status]').textContent = name ? `Verbunden · ${name}` : 'Verbunden';
 
@@ -127,13 +127,13 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
         richtung.textContent = tempo > 0 ? 'Vorwärts' : tempo < 0 ? 'Rückwärts' : '';
         hebel.classList.toggle('ist-vor', tempo > 0);
         hebel.classList.toggle('ist-zurueck', tempo < 0);
-        const zuEng = tempo > 0 && abstand < EINSTELLUNG.ZU_ENG_CM;
-        hinweis.textContent = zuEng ? 'Vorne ist es zu eng' : 'Hebel schieben zum Fahren';
     }
 
     // --- Fahrhebel: Griff hochziehen = vorwärts, runterziehen = rückwärts, loslassen = halt ---
     let startY = 0;
     let zieht = false;
+    const antippen = EINSTELLUNG.TEMPO_ANTIPPEN / EINSTELLUNG.TEMPO_VOR;
+    const spiel = 10; // so viele Pixel darf der Finger nach unten rutschen, bevor es rückwärts geht
     const setzeHebel = (wert: number, auf: number, ab: number) => {
         steuerung.hebel = Math.abs(wert) < 0.06 ? 0 : wert;
         hebel.style.setProperty('--auf', `${auf}px`);
@@ -146,6 +146,8 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
         startY = ev.clientY;
         zieht = true;
         hebel.classList.add('ist-gezogen');
+        // Schon das Auflegen des Fingers fährt langsam an.
+        setzeHebel(antippen, 0, 0);
     });
     griff.addEventListener('pointermove', (ev) => {
         if (!zieht) return;
@@ -155,10 +157,12 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
         const weg = startY - ev.clientY;
         if (weg >= 0) {
             const auf = Math.min(weg, wegVor);
-            setzeHebel(auf / wegVor, auf, 0);
+            setzeHebel(antippen + (1 - antippen) * (auf / wegVor), auf, 0);
+        } else if (-weg < spiel) {
+            setzeHebel(antippen, 0, 0);
         } else {
             const ab = Math.min(-weg, wegZurueck);
-            setzeHebel(-ab / wegZurueck, 0, ab);
+            setzeHebel(-(ab - spiel) / (wegZurueck - spiel), 0, ab);
         }
     });
     const hebelLos = () => {
@@ -231,7 +235,10 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
 
     // --- Antworten des Roboters ---
     steuerung.beiWerten = (werte) => {
-        abstand = werte.abstand;
+        // Balken: voll = viel Platz, läuft leer und wird rot, je näher ein Hindernis kommt.
+        const anteil = Math.min(1, werte.abstand / EINSTELLUNG.ABSTAND_VOLL_CM);
+        fuellung.style.height = `${anteil * 100}%`;
+        balken.classList.toggle('ist-eng', werte.abstand < EINSTELLUNG.ABSTAND_ROT_CM);
         finde('[data-abstand]').textContent = werte.abstand >= 300 ? '300+' : String(werte.abstand);
         finde('[data-akku]').textContent = `Akku ${werte.akku} %`;
         zeichne();
