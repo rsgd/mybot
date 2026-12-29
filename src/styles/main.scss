@@ -138,7 +138,7 @@ svg {
     --ton-stark: var(--cyan-stark);
     --ton-text: var(--cyan-text);
 
-    &[data-modus='linie'] {
+    &[data-ton='linie'] {
         --ton-flaeche: var(--mint-flaeche);
         --ton-spur: var(--mint-spur);
         --ton-kreis: var(--mint-kreis);
@@ -146,7 +146,7 @@ svg {
         --ton-text: var(--mint-text);
     }
 
-    &[data-modus='erkunden'] {
+    &[data-ton='erkunden'] {
         --ton-flaeche: var(--violett-flaeche);
         --ton-spur: var(--violett-spur);
         --ton-kreis: var(--violett-kreis);
@@ -569,7 +569,7 @@ svg {
     }
 }
 
-// Sagen: Wörter, die der Roboter auf einen Tipp hin sagt.
+// Sprechen: Wörter, die der Roboter auf einen Tipp hin sagt.
 .woerter {
     display: flex;
     flex-wrap: wrap;

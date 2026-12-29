@@ -1,6 +1,7 @@
 // Das Cockpit mit drei Fahrmodi:
 //   Selbst fahren: Lenkhebel links, Fahrhebel rechts.
-//   Linie folgen und Erkunden: Start/Stopp links, Fahrstufe rechts. Der Roboter fährt dann selbst.
+//   Erkunden: Start/Stopp links, Fahrstufe rechts. Der Roboter fährt dann selbst, weicht
+//   Hindernissen aus und folgt einer Linie, wenn er eine findet.
 
 import { EXEC } from '@ts/robot/ble';
 import {
@@ -14,17 +15,15 @@ import iconAkku from '../icons/battery-high.svg?raw';
 import iconBluetooth from '../icons/bluetooth.svg?raw';
 import iconErkunden from '../icons/compass.svg?raw';
 import iconHupe from '../icons/megaphone.svg?raw';
-import iconLinie from '../icons/path.svg?raw';
 import iconSelbst from '../icons/steering-wheel.svg?raw';
 import iconSirene from '../icons/siren.svg?raw';
 import iconStart from '../icons/play.svg?raw';
 import iconStopp from '../icons/stop.svg?raw';
 
-type Fahrmodus = 'selbst' | 'linie' | 'erkunden';
+type Fahrmodus = 'selbst' | 'erkunden';
 
 const TITEL: Record<Fahrmodus, string> = {
     selbst: 'Selbst fahren',
-    linie: 'Linie folgen',
     erkunden: 'Erkunden',
 };
 
@@ -98,11 +97,11 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
                     <span data-starttext>Start</span>
                 </button>
                 <div class="karte">
-                    <span class="titel">Sagen</span>
+                    <span class="titel">Sprechen</span>
                     <div class="woerter" data-woerter></div>
                 </div>
                 <div class="karte">
-                    <span class="titel">Lichtfarbe</span>
+                    <span class="titel">Licht</span>
                     <div class="farben" data-farben></div>
                 </div>
             </section>
@@ -155,7 +154,6 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
 
             <nav class="tabs">
                 <button class="tab" type="button" data-tab="selbst">${iconSelbst}<span>Selbst fahren</span></button>
-                <button class="tab" type="button" data-tab="linie">${iconLinie}<span>Linie folgen</span></button>
                 <button class="tab" type="button" data-tab="erkunden">${iconErkunden}<span>Erkunden</span></button>
             </nav>
         </div>`;
@@ -176,11 +174,8 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
     let modus: Fahrmodus = 'selbst';
     let werte: Messwerte | null = null;
     let gestoert = false;
-    // Gewählte Fahrstufe je Automatik-Modus
-    const stufe: Record<'linie' | 'erkunden', number> = {
-        linie: EINSTELLUNG.FAHRSTUFEN[1],
-        erkunden: EINSTELLUNG.FAHRSTUFEN[0],
-    };
+    // Gewählte Fahrstufe beim Erkunden
+    const stufe = { erkunden: EINSTELLUNG.FAHRSTUFEN[1] };
 
     finde('[data-status]').textContent = name ? `Verbunden · ${name}` : 'Verbunden';
 
@@ -193,7 +188,7 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
         let lagebericht = 'Du steuerst';
         if (modus !== 'selbst') {
             tempo = 0;
-            lagebericht = werte?.linieWeg && modus === 'linie' ? 'Linie verloren' : 'Bereit';
+            lagebericht = 'Bereit';
             if (werte && werte.zustand !== 0) {
                 tempo = werte.tempo;
                 if (werte.turbo) {
@@ -212,6 +207,11 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
             steuerung.tempo > 0 ? 'Vorwärts' : steuerung.tempo < 0 ? 'Rückwärts' : '';
         hebel.classList.toggle('ist-vor', steuerung.tempo > 0);
         hebel.classList.toggle('ist-zurueck', steuerung.tempo < 0);
+
+        // Farbe der Anzeige: Cyan beim Selbstfahren, Violett beim Erkunden, Mint auf der Linie.
+        const aufLinie =
+            modus !== 'selbst' && !!werte && (werte.zustand === 1 || werte.zustand === 2);
+        cockpit.dataset.ton = aufLinie ? 'linie' : modus;
 
         const laeuft = faehrtSelbst();
         startTaste.classList.toggle('ist-stopp', laeuft);
@@ -347,7 +347,7 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
         if (!steuerung.sirene) setTimeout(sendeLicht, 1200);
     });
 
-    // --- Sagen: ein Tipp, der Roboter sagt das Wort einmal ---
+    // --- Sprechen: ein Tipp, der Roboter sagt das Wort einmal ---
     const woerter = finde('[data-woerter]');
     for (const [text, ton] of WOERTER) {
         const wort = document.createElement('button');
@@ -398,7 +398,7 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
             // Im Stand zeigt der Roboter sein eigenes Licht. Danach wieder die gewählte Farbe.
             setTimeout(sendeLicht, 1200);
         } else {
-            await steuerung.automatik(modus === 'linie' ? MODUS.LINIE : MODUS.ERKUNDEN);
+            await steuerung.automatik(MODUS.ERKUNDEN);
         }
     });
     for (const el of app.querySelectorAll<HTMLElement>('[data-stufe]')) {
