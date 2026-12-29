@@ -22,10 +22,28 @@ body {
         500 15px/21px Inter,
         system-ui,
         sans-serif;
+    letter-spacing: -0.03em;
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
     touch-action: none;
+}
+
+button {
+    border: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    touch-action: none;
+}
+
+svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+    flex: none;
 }
 
 #app {
@@ -33,6 +51,16 @@ body {
     padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
         max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
 }
+
+.titel {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+// ---------- Verbinden ----------
 
 .verbinden {
     height: 100%;
@@ -43,8 +71,25 @@ body {
     gap: 8px;
     text-align: center;
 
+    &__bild {
+        width: 196px;
+        height: 196px;
+        margin-bottom: 32px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--cyan-flaeche);
+        color: var(--cyan-text);
+        box-shadow: 0 0 0 52px var(--bg-element);
+
+        svg {
+            width: 96px;
+            height: 96px;
+        }
+    }
+
     &__titel {
-        margin: 0;
+        margin: 32px 0 0;
         font-size: 15px;
         font-weight: 600;
     }
@@ -56,18 +101,352 @@ body {
 }
 
 .button {
-    min-width: 320px;
-    height: var(--size-element);
-    border: 0;
+    min-width: 372px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     border-radius: var(--radius-element);
     background: var(--bg-element);
-    color: inherit;
-    font: inherit;
     font-weight: 600;
-    touch-action: manipulation;
+
+    svg {
+        width: 20px;
+        height: 20px;
+    }
 
     &--stark {
         background: var(--text-primary);
         color: var(--text-on-light);
+    }
+}
+
+// ---------- Cockpit: Kopfzeile, drei Spalten, Tab-Leiste. Alles passt sich der Bildschirmgröße an. ----------
+
+.cockpit {
+    height: 100%;
+    display: grid;
+    grid-template-columns: 356fr 404fr 356fr;
+    grid-template-rows: 56px minmax(0, 1fr) 64px;
+    gap: var(--spalt);
+}
+
+.kopf {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    border-radius: var(--radius-element);
+    background: var(--bg-element);
+
+    &__gruppe,
+    &__status,
+    &__akku {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    &__status,
+    &__akku {
+        gap: 6px;
+
+        svg {
+            width: 18px;
+            height: 18px;
+        }
+    }
+
+    &__status {
+        color: var(--text-secondary);
+
+        svg {
+            color: var(--cyan-flaeche);
+        }
+    }
+}
+
+.spalte--links {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 134fr 232fr 120fr 126fr;
+    gap: var(--spalt);
+}
+
+.taste {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: var(--radius-element);
+    background: var(--bg-element);
+    font-weight: 600;
+
+    svg {
+        width: 32px;
+        height: 32px;
+    }
+
+    &.ist-gedrueckt,
+    &.ist-an {
+        background: var(--cyan-flaeche);
+        color: var(--cyan-text);
+    }
+
+    &--lenk {
+        border-radius: 24px;
+
+        svg {
+            width: 72px;
+            height: 72px;
+        }
+    }
+
+    &--breit {
+        grid-column: 1 / -1;
+    }
+}
+
+.karte {
+    grid-column: 1 / -1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 18px;
+    border-radius: var(--radius-element);
+    background: var(--bg-element);
+}
+
+.farben {
+    display: flex;
+    justify-content: space-between;
+
+    &__punkt {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+
+        &.ist-gewaehlt {
+            box-shadow:
+                0 0 0 3px var(--bg-element),
+                0 0 0 6px var(--text-primary);
+        }
+    }
+}
+
+.anzeige {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 24px;
+    border-radius: var(--radius-element);
+    background: var(--cyan-flaeche);
+    color: var(--cyan-text);
+
+    &__kopf {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    &__mitte {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+    }
+
+    &__hinweis {
+        margin: 0;
+    }
+}
+
+.ring {
+    position: relative;
+    width: min(300px, 80%, 42dvh);
+    aspect-ratio: 1;
+
+    svg {
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+    }
+
+    &__spur,
+    &__bogen {
+        fill: none;
+        stroke-width: 18;
+    }
+
+    &__spur {
+        stroke: var(--cyan-spur);
+    }
+
+    &__bogen {
+        stroke: var(--cyan-stark);
+        stroke-dasharray: 0 1000;
+        transition: stroke-dasharray 0.12s linear;
+    }
+
+    &__kreis {
+        fill: var(--cyan-kreis);
+    }
+
+    &__wert {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    &__zahl {
+        font-size: clamp(56px, 12dvh, 96px);
+        line-height: 1;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.abstand {
+    width: 108px;
+    height: 108px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--cyan-kreis);
+
+    &__zahl {
+        font-size: 30px;
+        line-height: 32px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+// Fahrhebel: Die Nulllinie liegt knapp unter der Mitte des Felds. Der Griff dehnt sich von dort
+// bis zum Finger: nach oben (vorwärts) weiter als nach unten (rückwärts).
+.hebel {
+    --auf: 0px;
+    --ab: 0px;
+    --griff: 56px;
+    position: relative;
+    min-height: 0;
+    border-radius: var(--radius-element);
+    background: var(--bg-element);
+
+    &__kopf {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 18px;
+    }
+
+    &__richtung {
+        color: var(--text-secondary);
+    }
+
+    &__griff {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        top: calc(56% - var(--griff) / 2 - var(--auf));
+        height: calc(var(--griff) + var(--auf) + var(--ab));
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 25px 0;
+        border-radius: 24px;
+        background: var(--text-primary);
+        // Zurückschnappen beim Loslassen
+        transition:
+            top 0.18s ease-out,
+            height 0.18s ease-out,
+            background-color 0.12s;
+
+        i {
+            width: 64px;
+            height: 5px;
+            border-radius: 3px;
+            background: var(--text-tertiary);
+        }
+
+        // Größere Tastfläche als der sichtbare Griff
+        &::before {
+            content: '';
+            position: absolute;
+            inset: -28px -12px;
+        }
+    }
+
+    &.ist-gezogen &__griff {
+        transition: background-color 0.12s;
+    }
+
+    &.ist-vor &__griff {
+        align-items: flex-start;
+        background: var(--cyan-flaeche);
+
+        i {
+            background: var(--cyan-text);
+        }
+    }
+
+    &.ist-zurueck &__griff {
+        align-items: flex-end;
+        background: var(--magenta-flaeche);
+
+        i {
+            background: var(--magenta-text);
+        }
+    }
+}
+
+.tabs {
+    grid-column: 1 / -1;
+    justify-self: center;
+    display: flex;
+    gap: 4px;
+    padding: 6px;
+    border-radius: var(--radius-element);
+    background: var(--bg-element);
+}
+
+.tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 32px;
+    border-radius: var(--radius-tag);
+    background: none;
+    color: var(--text-secondary);
+    font-weight: 600;
+
+    svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    &.ist-aktiv {
+        background: var(--text-primary);
+        color: var(--text-on-light);
+    }
+
+    &:disabled {
+        opacity: 0.45;
     }
 }

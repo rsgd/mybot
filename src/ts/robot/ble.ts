@@ -81,7 +81,15 @@ export class Roboter {
         const src = new TextEncoder().encode(code);
         this.idx = (this.idx + 1) & 0xffff;
         const i = this.idx;
-        const daten = rahmen([0x28, mode, i & 255, i >> 8, src.length & 255, src.length >> 8, ...src]);
+        const daten = rahmen([
+            0x28,
+            mode,
+            i & 255,
+            i >> 8,
+            src.length & 255,
+            src.length >> 8,
+            ...src,
+        ]);
         const antwort = new Promise<string>((ok, fehler) => {
             this.wartend.set(i, ok);
             setTimeout(() => {
