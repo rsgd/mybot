@@ -1,5 +1,5 @@
 // Das Cockpit mit drei Fahrmodi:
-//   Selbst fahren: Lenkhebel links, Fahrhebel rechts.
+//   Steuern: Lenkhebel links, Fahrhebel rechts.
 //   Erkunden: Start/Stopp links, Fahrstufe rechts. Der Roboter fährt dann selbst, weicht
 //   Hindernissen aus und folgt einer Linie, wenn er eine findet.
 
@@ -23,7 +23,7 @@ import iconStopp from '../icons/stop.svg?raw';
 type Fahrmodus = 'selbst' | 'erkunden';
 
 const TITEL: Record<Fahrmodus, string> = {
-    selbst: 'Selbst fahren',
+    selbst: 'Steuern',
     erkunden: 'Erkunden',
 };
 
@@ -41,12 +41,12 @@ const LICHTFARBEN: { punkt: string; lampe: [number, number, number] | null }[] =
 
 // Was der Roboter sagen kann: Beschriftung in der App und der Name des eingebauten Tons.
 const WOERTER: [string, string][] = [
-    ['Hallo', 'hello'],
-    ['Tschüss', 'bye'],
-    ['Juhu', 'yeah'],
+    ['Hello', 'hello'],
+    ['Bye', 'bye'],
+    ['Yeah', 'yeah'],
     ['Wow', 'wow'],
-    ['Haha', 'laugh'],
-    ['Miau', 'meow'],
+    ['Laugh', 'laugh'],
+    ['Meow', 'meow'],
 ];
 
 const RING_UMFANG = 2 * Math.PI * 141;
@@ -108,7 +108,7 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
 
             <section class="anzeige">
                 <div class="anzeige__kopf">
-                    <span class="titel" data-titel>Selbst fahren</span>
+                    <span class="titel" data-titel>Steuern</span>
                     <span data-lage>Du steuerst</span>
                 </div>
                 <div class="anzeige__mitte">
@@ -153,7 +153,7 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
             </section>
 
             <nav class="tabs">
-                <button class="tab" type="button" data-tab="selbst">${iconSelbst}<span>Selbst fahren</span></button>
+                <button class="tab" type="button" data-tab="selbst">${iconSelbst}<span>Steuern</span></button>
                 <button class="tab" type="button" data-tab="erkunden">${iconErkunden}<span>Erkunden</span></button>
             </nav>
         </div>`;

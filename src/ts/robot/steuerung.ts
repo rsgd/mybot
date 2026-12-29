@@ -6,9 +6,9 @@ import { EVAL } from '@ts/robot/ble';
 
 // ===================== ZUM AUSPROBIEREN =====================
 export const EINSTELLUNG = {
-    TEMPO_VOR: 80, // Tempo bei ganz hochgeschobenem Hebel (Rad-Umdrehungen pro Minute)
+    TEMPO_VOR: 200, // Tempo bei ganz hochgeschobenem Hebel (Rad-Umdrehungen pro Minute). 200 ist das Höchste, was die Motoren können
     TEMPO_ANTIPPEN: 15, // Tempo, sobald der Finger auf dem Hebel liegt, noch ohne Schieben
-    TEMPO_ZURUECK: 40, // Tempo bei ganz heruntergezogenem Hebel
+    TEMPO_ZURUECK: 60, // Tempo bei ganz heruntergezogenem Hebel
     DREH_TEMPO: 25, // Drehen auf der Stelle bei vollem Lenkausschlag ohne Fahrhebel
     KURVE_INNEN: 0.35, // bei vollem Lenkausschlag dreht das innere Rad nur so viel vom Tempo (0 = steht, 1 = keine Kurve)
     TAKT_MS: 100, // Abstand zwischen zwei Befehlen beim Fahren

@@ -201,7 +201,8 @@ svg {
     min-height: 0;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: 134fr 232fr 120fr 126fr;
+    // Die Karten unten nehmen sich die Höhe, die sie brauchen. Der Lenkhebel bzw. Start/Stopp gibt nach.
+    grid-template-rows: minmax(0, 134fr) minmax(0, 232fr) auto auto;
     gap: var(--spalt);
 }
 
@@ -243,11 +244,10 @@ svg {
 
 .karte {
     grid-column: 1 / -1;
-    min-height: 0;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 10px;
+    gap: 14px;
     padding: 16px 18px;
     border-radius: var(--radius-element);
     background: var(--bg-element);
