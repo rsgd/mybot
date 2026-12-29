@@ -8,8 +8,6 @@ import iconErkunden from '../icons/compass.svg?raw';
 import iconHupe from '../icons/megaphone.svg?raw';
 import iconLicht from '../icons/lightbulb.svg?raw';
 import iconLinie from '../icons/path.svg?raw';
-import iconLinks from '../icons/arrow-fat-left.svg?raw';
-import iconRechts from '../icons/arrow-fat-right.svg?raw';
 import iconSelbst from '../icons/steering-wheel.svg?raw';
 import iconSirene from '../icons/siren.svg?raw';
 
@@ -59,8 +57,13 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
             <section class="spalte spalte--links">
                 <button class="taste" type="button" data-hupe>${iconHupe}<span>Hupe</span></button>
                 <button class="taste" type="button" data-sirene>${iconSirene}<span>Sirene</span></button>
-                <button class="taste taste--lenk" type="button" data-lenk="-1" aria-label="Links">${iconLinks}</button>
-                <button class="taste taste--lenk" type="button" data-lenk="1" aria-label="Rechts">${iconRechts}</button>
+                <div class="lenk" data-lenk>
+                    <div class="lenk__kopf">
+                        <span class="titel">Lenkung</span>
+                        <span class="lenk__richtung" data-lenkrichtung></span>
+                    </div>
+                    <div class="lenk__griff" data-lenkgriff><i></i></div>
+                </div>
                 <button class="taste taste--breit" type="button" data-licht>${iconLicht}<span>Licht</span></button>
                 <div class="karte karte--farben">
                     <span class="titel">Lichtfarbe</span>
@@ -175,17 +178,43 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
     griff.addEventListener('pointercancel', hebelLos);
     griff.addEventListener('lostpointercapture', hebelLos);
 
-    // --- Lenktasten ---
-    const lenkt = new Set<number>();
-    for (const taste of app.querySelectorAll<HTMLElement>('[data-lenk]')) {
-        const seite = Number(taste.dataset.lenk);
-        halten(taste, (gedrueckt) => {
-            if (gedrueckt) lenkt.add(seite);
-            else lenkt.delete(seite);
-            steuerung.lenken = lenkt.size === 1 ? [...lenkt][0] : 0;
-            steuerung.anstoss();
-        });
-    }
+    // --- Lenkhebel: Griff nach links oder rechts ziehen, je weiter desto enger die Kurve ---
+    const lenk = finde('[data-lenk]');
+    const lenkGriff = finde('[data-lenkgriff]');
+    const lenkRichtung = finde('[data-lenkrichtung]');
+    let lenkStartX = 0;
+    let lenkZieht = false;
+    const setzeLenkung = (wert: number, links: number, rechts: number) => {
+        steuerung.lenken = Math.abs(wert) < 0.08 ? 0 : wert;
+        lenk.style.setProperty('--links', `${links}px`);
+        lenk.style.setProperty('--rechts', `${rechts}px`);
+        lenk.classList.toggle('ist-links', steuerung.lenken < 0);
+        lenk.classList.toggle('ist-rechts', steuerung.lenken > 0);
+        lenkRichtung.textContent =
+            steuerung.lenken < 0 ? 'Links' : steuerung.lenken > 0 ? 'Rechts' : '';
+        steuerung.anstoss();
+    };
+    lenkGriff.addEventListener('pointerdown', (ev) => {
+        lenkGriff.setPointerCapture(ev.pointerId);
+        lenkStartX = ev.clientX;
+        lenkZieht = true;
+        lenk.classList.add('ist-gezogen');
+    });
+    lenkGriff.addEventListener('pointermove', (ev) => {
+        if (!lenkZieht) return;
+        const hoechst = lenk.clientWidth * 0.36;
+        const weg = Math.max(-hoechst, Math.min(hoechst, ev.clientX - lenkStartX));
+        setzeLenkung(weg / hoechst, weg < 0 ? -weg : 0, weg > 0 ? weg : 0);
+    });
+    const lenkLos = () => {
+        if (!lenkZieht) return;
+        lenkZieht = false;
+        lenk.classList.remove('ist-gezogen');
+        setzeLenkung(0, 0, 0);
+    };
+    lenkGriff.addEventListener('pointerup', lenkLos);
+    lenkGriff.addEventListener('pointercancel', lenkLos);
+    lenkGriff.addEventListener('lostpointercapture', lenkLos);
 
     // --- Hupe (solange gedrückt) und Sirene (an/aus) ---
     halten(finde('[data-hupe]'), (gedrueckt) => {
@@ -252,6 +281,7 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
         if (document.hidden) {
             steuerung.allesLos();
             hebelLos();
+            lenkLos();
         }
     });
 

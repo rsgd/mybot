@@ -9,8 +9,8 @@ export const EINSTELLUNG = {
     TEMPO_VOR: 80, // Tempo bei ganz hochgeschobenem Hebel (Rad-Umdrehungen pro Minute)
     TEMPO_ANTIPPEN: 15, // Tempo, sobald der Finger auf dem Hebel liegt, noch ohne Schieben
     TEMPO_ZURUECK: 40, // Tempo bei ganz heruntergezogenem Hebel
-    DREH_TEMPO: 25, // Drehen auf der Stelle (Lenktaste ohne Hebel)
-    KURVE_INNEN: 0.35, // in der Kurve dreht das innere Rad nur so viel vom Tempo (0 = steht, 1 = keine Kurve)
+    DREH_TEMPO: 25, // Drehen auf der Stelle bei vollem Lenkausschlag ohne Fahrhebel
+    KURVE_INNEN: 0.35, // bei vollem Lenkausschlag dreht das innere Rad nur so viel vom Tempo (0 = steht, 1 = keine Kurve)
     TAKT_MS: 100, // Abstand zwischen zwei Befehlen beim Fahren
     RUHE_TAKT_MS: 300, // Abstand im Stand (nur Abstand und Akku abfragen)
     ABSTAND_VOLL_CM: 100, // ab so viel Platz vorne ist der Abstandsbalken ganz gefüllt
@@ -29,7 +29,7 @@ export interface Messwerte {
 export class Steuerung {
     /** Fahrhebel: -1 = voll rückwärts, 0 = steht, 1 = voll vorwärts. */
     hebel = 0;
-    /** Lenktasten: -1 = links, 0 = geradeaus, 1 = rechts. */
+    /** Lenkhebel: -1 = voll links, 0 = geradeaus, 1 = voll rechts. */
     lenken = 0;
     sirene = false;
     hupe = false;
@@ -55,10 +55,12 @@ export class Steuerung {
     raeder(): [number, number] {
         const tempo = this.tempo;
         if (tempo === 0) {
-            const dreh = this.lenken * EINSTELLUNG.DREH_TEMPO;
+            const dreh = Math.round(this.lenken * EINSTELLUNG.DREH_TEMPO);
             return [dreh, -dreh];
         }
-        const innen = Math.round(tempo * EINSTELLUNG.KURVE_INNEN);
+        // Je weiter der Lenkhebel ausschlägt, desto langsamer dreht das innere Rad.
+        const bremse = 1 - Math.abs(this.lenken) * (1 - EINSTELLUNG.KURVE_INNEN);
+        const innen = Math.round(tempo * bremse);
         if (this.lenken > 0) return [tempo, innen];
         if (this.lenken < 0) return [innen, tempo];
         return [tempo, tempo];
