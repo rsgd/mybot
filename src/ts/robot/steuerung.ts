@@ -13,6 +13,10 @@ export const EINSTELLUNG = {
     KURVE_INNEN: 0.35, // bei vollem Lenkausschlag dreht das innere Rad nur so viel vom Tempo (0 = steht, 1 = keine Kurve)
     TAKT_MS: 100, // Abstand zwischen zwei Befehlen beim Fahren
     RUHE_TAKT_MS: 300, // Abstand im Stand (nur Abstand und Akku abfragen)
+    AUTO_TAKT_MS: 250, // Abstand bei Linie folgen und Erkunden (der Roboter fährt dann selbst)
+    FAHRSTUFEN: [15, 30, 50, 70], // Tempo der Fahrstufen 1 bis 4
+    TURBO_FAKTOR: 3, // muss zu TURBO_FAKTOR im Roboterprogramm passen
+    HOECHSTDREHZAHL: 120, // muss zu HOECHSTDREHZAHL im Roboterprogramm passen
     ABSTAND_VOLL_CM: 100, // ab so viel Platz vorne ist der Abstandsbalken ganz gefüllt
     ABSTAND_ROT_CM: 25, // darunter wird der Balken rot
 };
@@ -24,7 +28,14 @@ export interface Verbindung {
 export interface Messwerte {
     abstand: number; // cm bis zum nächsten Hindernis vorne
     akku: number; // Prozent
+    zustand: number; // 0 = wartet, 1 = folgt der Linie, 2 = sucht die Linie, 3 = erkundet
+    tempo: number; // Tempo, das der Roboter gerade fährt (ohne Turbo)
+    turbo: boolean;
+    linieWeg: boolean; // die letzte Linienfahrt endete, weil die Linie weg war
 }
+
+/** Was die App beim Roboter starten kann. */
+export const MODUS = { STOPP: 0, LINIE: 1, ERKUNDEN: 2 } as const;
 
 export class Steuerung {
     /** Fahrhebel: -1 = voll rückwärts, 0 = steht, 1 = voll vorwärts. */
@@ -33,6 +44,8 @@ export class Steuerung {
     lenken = 0;
     sirene = false;
     hupe = false;
+    /** Fahrstufe für Linie folgen und Erkunden. 0 = die App ist im Modus „Selbst fahren“. */
+    tempoAuto = 0;
 
     /** Wird nach jeder Antwort des Roboters aufgerufen. */
     beiWerten: (werte: Messwerte) => void = () => {};
@@ -94,6 +107,30 @@ export class Steuerung {
         void this.runde();
     }
 
+    /** Startet oder stoppt Linie folgen bzw. Erkunden auf dem Roboter. */
+    async automatik(modus: number): Promise<void> {
+        try {
+            this.melde(
+                await this.roboter.senden(`cyberpi.m(${modus},${this.tempoAuto})`, EVAL, 1500),
+            );
+        } catch {
+            // Die nächste Runde zeigt, ob es angekommen ist.
+        }
+    }
+
+    private melde(antwort: string): void {
+        const z = antwort.match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [];
+        if (z.length < 6) return;
+        this.beiWerten({
+            abstand: z[0],
+            akku: z[1],
+            zustand: z[2],
+            tempo: z[3],
+            turbo: z[4] === 1,
+            linieWeg: z[5] === 1,
+        });
+    }
+
     private async runde(): Promise<void> {
         if (!this.laeuft) return;
         const beginn = performance.now();
@@ -102,12 +139,11 @@ export class Steuerung {
         const ruhig = !links && !rechts && !schalter;
         try {
             const antwort = await this.roboter.senden(
-                `cyberpi.f(${links},${rechts},${schalter})`,
+                `cyberpi.f(${links},${rechts},${schalter},${this.tempoAuto})`,
                 EVAL,
                 1000,
             );
-            const zahlen = antwort.match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [];
-            if (zahlen.length >= 2) this.beiWerten({ abstand: zahlen[0], akku: zahlen[1] });
+            this.melde(antwort);
             if (this.aussetzer >= 3) this.beiAussetzer(false);
             this.aussetzer = 0;
         } catch {
@@ -115,7 +151,8 @@ export class Steuerung {
             if (this.aussetzer === 3) this.beiAussetzer(true);
         }
         if (!this.laeuft) return;
-        const takt = ruhig ? EINSTELLUNG.RUHE_TAKT_MS : EINSTELLUNG.TAKT_MS;
+        let takt = ruhig ? EINSTELLUNG.RUHE_TAKT_MS : EINSTELLUNG.TAKT_MS;
+        if (this.tempoAuto) takt = EINSTELLUNG.AUTO_TAKT_MS;
         const pause = Math.max(10, takt - (performance.now() - beginn));
         this.wartet = setTimeout(() => {
             this.wartet = null;

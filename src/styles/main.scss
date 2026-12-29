@@ -130,6 +130,35 @@ svg {
     grid-template-columns: 356fr 404fr 356fr;
     grid-template-rows: 56px minmax(0, 1fr) 64px;
     gap: var(--spalt);
+
+    // Jeder Fahrmodus hat seine Farbe.
+    --ton-flaeche: var(--cyan-flaeche);
+    --ton-spur: var(--cyan-spur);
+    --ton-kreis: var(--cyan-kreis);
+    --ton-stark: var(--cyan-stark);
+    --ton-text: var(--cyan-text);
+
+    &[data-modus='linie'] {
+        --ton-flaeche: var(--mint-flaeche);
+        --ton-spur: var(--mint-spur);
+        --ton-kreis: var(--mint-kreis);
+        --ton-stark: var(--mint-stark);
+        --ton-text: var(--mint-text);
+    }
+
+    &[data-modus='erkunden'] {
+        --ton-flaeche: var(--violett-flaeche);
+        --ton-spur: var(--violett-spur);
+        --ton-kreis: var(--violett-kreis);
+        --ton-stark: var(--violett-stark);
+        --ton-text: var(--violett-text);
+    }
+
+    // Selbst fahren zeigt die Hebel, die Automatik Start/Stopp und Fahrstufe.
+    &[data-modus='selbst'] .nur-auto,
+    &:not([data-modus='selbst']) .nur-selbst {
+        display: none;
+    }
 }
 
 .kopf {
@@ -218,6 +247,7 @@ svg {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    gap: 10px;
     padding: 16px 18px;
     border-radius: var(--radius-element);
     background: var(--bg-element);
@@ -228,9 +258,21 @@ svg {
     justify-content: space-between;
 
     &__punkt {
-        width: 36px;
-        height: 36px;
+        width: 34px;
+        height: 34px;
         border-radius: 50%;
+
+        // „Licht aus“: dunkler Punkt mit Rand, damit man ihn auf der dunklen Karte sieht
+        &--aus {
+            box-shadow: inset 0 0 0 2px var(--text-tertiary);
+        }
+
+        &--aus.ist-gewaehlt {
+            box-shadow:
+                inset 0 0 0 2px var(--text-tertiary),
+                0 0 0 3px var(--bg-element),
+                0 0 0 6px var(--text-primary);
+        }
 
         &.ist-gewaehlt {
             box-shadow:
@@ -247,8 +289,8 @@ svg {
     flex-direction: column;
     padding: 20px 24px;
     border-radius: var(--radius-element);
-    background: var(--cyan-flaeche);
-    color: var(--cyan-text);
+    background: var(--ton-flaeche);
+    color: var(--ton-text);
 
     &__kopf {
         display: flex;
@@ -285,17 +327,17 @@ svg {
     }
 
     &__spur {
-        stroke: var(--cyan-spur);
+        stroke: var(--ton-spur);
     }
 
     &__bogen {
-        stroke: var(--cyan-stark);
+        stroke: var(--ton-stark);
         stroke-dasharray: 0 1000;
         transition: stroke-dasharray 0.12s linear;
     }
 
     &__kreis {
-        fill: var(--cyan-kreis);
+        fill: var(--ton-kreis);
     }
 
     &__wert {
@@ -335,14 +377,14 @@ svg {
         display: flex;
         align-items: flex-end;
         border-radius: 6px;
-        background: var(--cyan-spur);
+        background: var(--ton-spur);
         overflow: hidden;
 
         i {
             width: 100%;
             height: 0;
             border-radius: 6px;
-            background: var(--cyan-kreis);
+            background: var(--ton-kreis);
             transition:
                 height 0.3s linear,
                 background-color 0.2s;
@@ -381,10 +423,12 @@ svg {
     background: var(--bg-element);
 
     &__kopf {
+        // Feste Höhe: Die Zeile darf nicht springen, wenn rechts ein Wort erscheint.
+        height: 53px;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 16px 18px;
+        padding: 0 18px;
     }
 
     &__richtung {
@@ -459,10 +503,12 @@ svg {
     background: var(--bg-element);
 
     &__kopf {
+        // Feste Höhe: Die Zeile darf nicht springen, wenn rechts ein Wort erscheint.
+        height: 53px;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 16px 18px;
+        padding: 0 18px;
     }
 
     &__richtung {
@@ -520,6 +566,93 @@ svg {
 
     &.ist-rechts &__griff {
         justify-content: flex-end;
+    }
+}
+
+// Sagen: Wörter, die der Roboter auf einen Tipp hin sagt.
+.woerter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.wort {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 16px;
+    background: var(--bg-element-hover);
+    font-weight: 600;
+
+    &:active {
+        background: var(--text-primary);
+        color: var(--text-on-light);
+    }
+}
+
+// Start/Stopp der Automatik, an der Stelle des Lenkhebels.
+.start {
+    grid-column: 1 / -1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: var(--radius-element);
+    background: var(--ton-flaeche);
+    color: var(--ton-text);
+    font-weight: 600;
+
+    svg {
+        width: 40px;
+        height: 40px;
+    }
+
+    &.ist-stopp {
+        background: var(--signal-halt);
+        color: var(--signal-halt-text);
+    }
+}
+
+// Fahrstufe der Automatik, an der Stelle des Fahrhebels.
+.stufen {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 12px 12px;
+    border-radius: var(--radius-element);
+    background: var(--bg-element);
+
+    &__kopf {
+        height: 53px;
+        flex: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 6px;
+    }
+
+    &__hinweis {
+        color: var(--text-secondary);
+    }
+}
+
+.stufe {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 18px;
+    border-radius: var(--radius-tag);
+    background: var(--bg-element-hover);
+    color: var(--text-secondary);
+    font-weight: 600;
+
+    &.ist-gewaehlt {
+        background: var(--ton-flaeche);
+        color: var(--ton-text);
     }
 }
 

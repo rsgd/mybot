@@ -1,18 +1,36 @@
-// Das Cockpit „Selbst fahren“: Lenktasten links, Anzeige in der Mitte, Fahrhebel rechts.
+// Das Cockpit mit drei Fahrmodi:
+//   Selbst fahren: Lenkhebel links, Fahrhebel rechts.
+//   Linie folgen und Erkunden: Start/Stopp links, Fahrstufe rechts. Der Roboter fährt dann selbst.
 
 import { EXEC } from '@ts/robot/ble';
-import { EINSTELLUNG, Steuerung, type Verbindung } from '@ts/robot/steuerung';
+import {
+    EINSTELLUNG,
+    MODUS,
+    Steuerung,
+    type Messwerte,
+    type Verbindung,
+} from '@ts/robot/steuerung';
 import iconAkku from '../icons/battery-high.svg?raw';
 import iconBluetooth from '../icons/bluetooth.svg?raw';
 import iconErkunden from '../icons/compass.svg?raw';
 import iconHupe from '../icons/megaphone.svg?raw';
-import iconLicht from '../icons/lightbulb.svg?raw';
 import iconLinie from '../icons/path.svg?raw';
 import iconSelbst from '../icons/steering-wheel.svg?raw';
 import iconSirene from '../icons/siren.svg?raw';
+import iconStart from '../icons/play.svg?raw';
+import iconStopp from '../icons/stop.svg?raw';
 
-// Farbpunkt in der App und die Farbe, die die Lampen am Roboter dazu zeigen.
-const LICHTFARBEN: { punkt: string; lampe: [number, number, number] }[] = [
+type Fahrmodus = 'selbst' | 'linie' | 'erkunden';
+
+const TITEL: Record<Fahrmodus, string> = {
+    selbst: 'Selbst fahren',
+    linie: 'Linie folgen',
+    erkunden: 'Erkunden',
+};
+
+// Farbpunkt in der App und die Farbe, die die Lampen am Roboter dazu zeigen. Der erste Punkt ist „aus“.
+const LICHTFARBEN: { punkt: string; lampe: [number, number, number] | null }[] = [
+    { punkt: '#0e0e0e', lampe: null },
     { punkt: '#f2f2ef', lampe: [255, 255, 255] },
     { punkt: '#1bd3f5', lampe: [0, 200, 255] },
     { punkt: '#1afcb9', lampe: [0, 255, 120] },
@@ -20,6 +38,16 @@ const LICHTFARBEN: { punkt: string; lampe: [number, number, number] }[] = [
     { punkt: '#f88fff', lampe: [255, 0, 200] },
     { punkt: '#c9acff', lampe: [120, 60, 255] },
     { punkt: '#ff5a4f', lampe: [255, 0, 0] },
+];
+
+// Was der Roboter sagen kann: Beschriftung in der App und der Name des eingebauten Tons.
+const WOERTER: [string, string][] = [
+    ['Hallo', 'hello'],
+    ['Tschüss', 'bye'],
+    ['Juhu', 'yeah'],
+    ['Wow', 'wow'],
+    ['Haha', 'laugh'],
+    ['Miau', 'meow'],
 ];
 
 const RING_UMFANG = 2 * Math.PI * 141;
@@ -42,8 +70,9 @@ function halten(el: HTMLElement, melde: (gedrueckt: boolean) => void): void {
 
 export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string): Steuerung {
     const steuerung = new Steuerung(roboter);
+    const stufen = [...EINSTELLUNG.FAHRSTUFEN].reverse();
     app.innerHTML = `
-        <div class="cockpit">
+        <div class="cockpit" data-modus="selbst">
             <header class="kopf">
                 <div class="kopf__gruppe">
                     <span class="titel">MyBot</span>
@@ -57,15 +86,22 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
             <section class="spalte spalte--links">
                 <button class="taste" type="button" data-hupe>${iconHupe}<span>Hupe</span></button>
                 <button class="taste" type="button" data-sirene>${iconSirene}<span>Sirene</span></button>
-                <div class="lenk" data-lenk>
+                <div class="lenk nur-selbst" data-lenk>
                     <div class="lenk__kopf">
                         <span class="titel">Lenkung</span>
                         <span class="lenk__richtung" data-lenkrichtung></span>
                     </div>
                     <div class="lenk__griff" data-lenkgriff><i></i></div>
                 </div>
-                <button class="taste taste--breit" type="button" data-licht>${iconLicht}<span>Licht</span></button>
-                <div class="karte karte--farben">
+                <button class="start nur-auto" type="button" data-start>
+                    <span class="start__icon" data-starticon>${iconStart}</span>
+                    <span data-starttext>Start</span>
+                </button>
+                <div class="karte">
+                    <span class="titel">Sagen</span>
+                    <div class="woerter" data-woerter></div>
+                </div>
+                <div class="karte">
                     <span class="titel">Lichtfarbe</span>
                     <div class="farben" data-farben></div>
                 </div>
@@ -73,8 +109,8 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
 
             <section class="anzeige">
                 <div class="anzeige__kopf">
-                    <span class="titel">Selbst fahren</span>
-                    <span data-fahrer>Du steuerst</span>
+                    <span class="titel" data-titel>Selbst fahren</span>
+                    <span data-lage>Du steuerst</span>
                 </div>
                 <div class="anzeige__mitte">
                     <div class="ring">
@@ -85,7 +121,7 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
                         </svg>
                         <div class="ring__wert">
                             <span class="ring__zahl" data-tempo>0</span>
-                            <span class="titel">Tempo</span>
+                            <span class="titel" data-tempotext>Tempo</span>
                         </div>
                     </div>
                 </div>
@@ -96,7 +132,7 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
                 </div>
             </section>
 
-            <section class="hebel" data-hebel>
+            <section class="hebel nur-selbst" data-hebel>
                 <div class="hebel__kopf">
                     <span class="titel">Beschleunigung</span>
                     <span class="hebel__richtung" data-richtung></span>
@@ -104,32 +140,87 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
                 <div class="hebel__griff" data-griff><i></i></div>
             </section>
 
+            <section class="stufen nur-auto">
+                <div class="stufen__kopf">
+                    <span class="titel">Fahrstufe</span>
+                    <span class="stufen__hinweis">Tempo der Automatik</span>
+                </div>
+                ${stufen
+                    .map(
+                        (tempo, i) =>
+                            `<button class="stufe" type="button" data-stufe="${tempo}"><span>${stufen.length - i}</span><span>Tempo ${tempo}</span></button>`,
+                    )
+                    .join('')}
+            </section>
+
             <nav class="tabs">
-                <button class="tab ist-aktiv" type="button">${iconSelbst}<span>Selbst fahren</span></button>
-                <button class="tab" type="button" disabled>${iconLinie}<span>Linie folgen</span></button>
-                <button class="tab" type="button" disabled>${iconErkunden}<span>Erkunden</span></button>
+                <button class="tab" type="button" data-tab="selbst">${iconSelbst}<span>Selbst fahren</span></button>
+                <button class="tab" type="button" data-tab="linie">${iconLinie}<span>Linie folgen</span></button>
+                <button class="tab" type="button" data-tab="erkunden">${iconErkunden}<span>Erkunden</span></button>
             </nav>
         </div>`;
 
     const finde = <T extends HTMLElement>(wahl: string) => app.querySelector<T>(wahl)!;
+    const cockpit = finde('.cockpit');
     const tempoEl = finde('[data-tempo]');
+    const tempoText = finde('[data-tempotext]');
+    const lage = finde('[data-lage]');
     const bogen = app.querySelector<SVGCircleElement>('[data-bogen]')!;
-    const balken = finde('[data-abstand-balken]');
-    const fuellung = finde('[data-fuellung]');
     const hebel = finde('[data-hebel]');
     const griff = finde('[data-griff]');
     const richtung = finde('[data-richtung]');
+    const balken = finde('[data-abstand-balken]');
+    const fuellung = finde('[data-fuellung]');
+    const startTaste = finde('[data-start]');
+
+    let modus: Fahrmodus = 'selbst';
+    let werte: Messwerte | null = null;
+    let gestoert = false;
+    // Gewählte Fahrstufe je Automatik-Modus
+    const stufe: Record<'linie' | 'erkunden', number> = {
+        linie: EINSTELLUNG.FAHRSTUFEN[1],
+        erkunden: EINSTELLUNG.FAHRSTUFEN[0],
+    };
 
     finde('[data-status]').textContent = name ? `Verbunden · ${name}` : 'Verbunden';
 
+    /** Fährt der Roboter gerade selbst (Linie oder Erkunden)? */
+    const faehrtSelbst = () => !!werte && werte.zustand !== 0;
+
     function zeichne(): void {
-        const tempo = steuerung.tempo;
+        let tempo = steuerung.tempo;
+        let text = 'Tempo';
+        let lagebericht = 'Du steuerst';
+        if (modus !== 'selbst') {
+            tempo = 0;
+            lagebericht = werte?.linieWeg && modus === 'linie' ? 'Linie verloren' : 'Bereit';
+            if (werte && werte.zustand !== 0) {
+                tempo = werte.tempo;
+                if (werte.turbo) {
+                    tempo = Math.min(EINSTELLUNG.HOECHSTDREHZAHL, tempo * EINSTELLUNG.TURBO_FAKTOR);
+                    text = 'Tempo · Turbo';
+                }
+                lagebericht = ['', 'Folgt der Linie', 'Sucht die Linie', 'Erkundet'][werte.zustand];
+            }
+        }
         tempoEl.textContent = String(Math.abs(tempo));
-        const anteil = Math.abs(tempo) / EINSTELLUNG.TEMPO_VOR;
+        tempoText.textContent = text;
+        lage.textContent = gestoert ? 'Keine Antwort vom mBot' : lagebericht;
+        const anteil = Math.min(1, Math.abs(tempo) / EINSTELLUNG.TEMPO_VOR);
         bogen.style.strokeDasharray = `${anteil * RING_UMFANG} ${RING_UMFANG}`;
-        richtung.textContent = tempo > 0 ? 'Vorwärts' : tempo < 0 ? 'Rückwärts' : '';
-        hebel.classList.toggle('ist-vor', tempo > 0);
-        hebel.classList.toggle('ist-zurueck', tempo < 0);
+        richtung.textContent =
+            steuerung.tempo > 0 ? 'Vorwärts' : steuerung.tempo < 0 ? 'Rückwärts' : '';
+        hebel.classList.toggle('ist-vor', steuerung.tempo > 0);
+        hebel.classList.toggle('ist-zurueck', steuerung.tempo < 0);
+
+        const laeuft = faehrtSelbst();
+        startTaste.classList.toggle('ist-stopp', laeuft);
+        finde('[data-starttext]').textContent = laeuft ? 'Stopp' : 'Start';
+        const icon = finde('[data-starticon]');
+        if (icon.dataset.zeigt !== String(laeuft)) {
+            icon.dataset.zeigt = String(laeuft);
+            icon.innerHTML = laeuft ? iconStopp : iconStart;
+        }
     }
 
     // --- Fahrhebel: Griff hochziehen = vorwärts, runterziehen = rückwärts, loslassen = halt ---
@@ -216,64 +307,124 @@ export function zeigeCockpit(app: HTMLElement, roboter: Verbindung, name: string
     lenkGriff.addEventListener('pointercancel', lenkLos);
     lenkGriff.addEventListener('lostpointercapture', lenkLos);
 
-    // --- Hupe (solange gedrückt) und Sirene (an/aus) ---
+    // --- Hupe (solange gedrückt) ---
     halten(finde('[data-hupe]'), (gedrueckt) => {
         steuerung.hupe = gedrueckt;
         steuerung.anstoss();
     });
 
-    // --- Licht ---
-    let lichtAn = false;
-    let farbe = 1;
-    const lichtTaste = finde('[data-licht]');
+    // --- Licht: ein Farbpunkt wählt die Farbe, der schwarze Punkt schaltet aus ---
+    let farbe = 0;
     const farben = finde('[data-farben]');
     const sendeLicht = () => {
-        lichtTaste.classList.toggle('ist-an', lichtAn);
         for (const [i, punkt] of [...farben.children].entries()) {
             punkt.classList.toggle('ist-gewaehlt', i === farbe);
         }
-        const [r, g, b] = LICHTFARBEN[farbe].lampe;
-        const code = lichtAn ? `cyberpi.led.on(${r},${g},${b})` : 'cyberpi.led.off()';
+        const lampe = LICHTFARBEN[farbe].lampe;
+        const code = lampe ? `cyberpi.led.on(${lampe.join(',')})` : 'cyberpi.led.off()';
         roboter.senden(code, EXEC, 1500).catch(() => {});
     };
     LICHTFARBEN.forEach((eintrag, i) => {
         const punkt = document.createElement('button');
         punkt.type = 'button';
-        punkt.className = 'farben__punkt';
+        punkt.className = eintrag.lampe ? 'farben__punkt' : 'farben__punkt farben__punkt--aus';
         punkt.style.background = eintrag.punkt;
+        punkt.setAttribute('aria-label', eintrag.lampe ? 'Lichtfarbe' : 'Licht aus');
         punkt.addEventListener('click', () => {
             farbe = i;
-            lichtAn = true;
             sendeLicht();
         });
         farben.append(punkt);
     });
-    lichtTaste.addEventListener('click', () => {
-        lichtAn = !lichtAn;
-        sendeLicht();
-    });
 
+    // --- Sirene (an/aus) ---
     const sireneTaste = finde('[data-sirene]');
     sireneTaste.addEventListener('click', () => {
         steuerung.sirene = !steuerung.sirene;
         sireneTaste.classList.toggle('ist-an', steuerung.sirene);
         steuerung.anstoss();
         // Die Sirene blinkt blau und weiß. Danach wieder die gewählte Lichtfarbe zeigen.
-        if (!steuerung.sirene) setTimeout(sendeLicht, 300);
+        if (!steuerung.sirene) setTimeout(sendeLicht, 1200);
     });
 
+    // --- Sagen: ein Tipp, der Roboter sagt das Wort einmal ---
+    const woerter = finde('[data-woerter]');
+    for (const [text, ton] of WOERTER) {
+        const wort = document.createElement('button');
+        wort.type = 'button';
+        wort.className = 'wort';
+        wort.textContent = text;
+        wort.addEventListener('click', () => {
+            roboter.senden(`cyberpi.audio.play('${ton}')`, EXEC, 1500).catch(() => {});
+        });
+        woerter.append(wort);
+    }
+
+    // --- Fahrmodus wechseln (Tab-Leiste unten) ---
+    const zeigeStufe = () => {
+        if (modus === 'selbst') return;
+        for (const el of app.querySelectorAll<HTMLElement>('[data-stufe]')) {
+            el.classList.toggle('ist-gewaehlt', Number(el.dataset.stufe) === stufe[modus]);
+        }
+    };
+    const waehleModus = async (neu: Fahrmodus) => {
+        if (neu === modus) return;
+        hebelLos();
+        lenkLos();
+        steuerung.allesLos();
+        // Fährt der Roboter gerade selbst, hält er beim Wechsel an.
+        if (faehrtSelbst()) await steuerung.automatik(MODUS.STOPP);
+        modus = neu;
+        steuerung.tempoAuto = modus === 'selbst' ? 0 : stufe[modus];
+        cockpit.dataset.modus = modus;
+        finde('[data-titel]').textContent = TITEL[modus];
+        for (const tab of app.querySelectorAll<HTMLElement>('[data-tab]')) {
+            tab.classList.toggle('ist-aktiv', tab.dataset.tab === modus);
+        }
+        zeigeStufe();
+        zeichne();
+        steuerung.anstoss();
+    };
+    for (const tab of app.querySelectorAll<HTMLElement>('[data-tab]')) {
+        tab.classList.toggle('ist-aktiv', tab.dataset.tab === modus);
+        tab.addEventListener('click', () => void waehleModus(tab.dataset.tab as Fahrmodus));
+    }
+
+    // --- Automatik: Start/Stopp und Fahrstufe ---
+    startTaste.addEventListener('click', async () => {
+        if (modus === 'selbst') return;
+        if (faehrtSelbst()) {
+            await steuerung.automatik(MODUS.STOPP);
+            // Im Stand zeigt der Roboter sein eigenes Licht. Danach wieder die gewählte Farbe.
+            setTimeout(sendeLicht, 1200);
+        } else {
+            await steuerung.automatik(modus === 'linie' ? MODUS.LINIE : MODUS.ERKUNDEN);
+        }
+    });
+    for (const el of app.querySelectorAll<HTMLElement>('[data-stufe]')) {
+        el.addEventListener('click', () => {
+            if (modus === 'selbst') return;
+            stufe[modus] = Number(el.dataset.stufe);
+            steuerung.tempoAuto = stufe[modus];
+            zeigeStufe();
+            steuerung.anstoss();
+        });
+    }
+
     // --- Antworten des Roboters ---
-    steuerung.beiWerten = (werte) => {
+    steuerung.beiWerten = (neu) => {
+        werte = neu;
         // Balken: voll = viel Platz, läuft leer und wird rot, je näher ein Hindernis kommt.
-        const anteil = Math.min(1, werte.abstand / EINSTELLUNG.ABSTAND_VOLL_CM);
+        const anteil = Math.min(1, neu.abstand / EINSTELLUNG.ABSTAND_VOLL_CM);
         fuellung.style.height = `${anteil * 100}%`;
-        balken.classList.toggle('ist-eng', werte.abstand < EINSTELLUNG.ABSTAND_ROT_CM);
-        finde('[data-abstand]').textContent = werte.abstand >= 300 ? '300+' : String(werte.abstand);
-        finde('[data-akku]').textContent = `Akku ${werte.akku} %`;
+        balken.classList.toggle('ist-eng', neu.abstand < EINSTELLUNG.ABSTAND_ROT_CM);
+        finde('[data-abstand]').textContent = neu.abstand >= 300 ? '300+' : String(neu.abstand);
+        finde('[data-akku]').textContent = `Akku ${neu.akku} %`;
         zeichne();
     };
-    steuerung.beiAussetzer = (gestoert) => {
-        finde('[data-fahrer]').textContent = gestoert ? 'Keine Antwort vom mBot' : 'Du steuerst';
+    steuerung.beiAussetzer = (stoerung) => {
+        gestoert = stoerung;
+        zeichne();
     };
 
     // Geht die App in den Hintergrund, alles loslassen.

@@ -42,7 +42,13 @@ roboter.getrennt = () =>
 
 if (new URLSearchParams(location.search).has('demo')) {
     // Vorschau ohne Roboter, nur zum Ansehen des Layouts am Rechner.
-    steuerung = zeigeCockpit(app, { senden: async () => '{"ret":[84, 62]}' }, 'Vorschau');
+    steuerung = zeigeCockpit(
+        app,
+        { senden: async () => '{"ret":[84, 62, 0, 30, 0, 0]}' },
+        'Vorschau',
+    );
+    const tab = new URLSearchParams(location.search).get('demo');
+    app.querySelector<HTMLElement>(`[data-tab="${tab}"]`)?.click();
 } else if (!Roboter.moeglich()) {
     zeigeVerbinden(
         'Dieser Browser kann kein Bluetooth',
