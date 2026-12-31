@@ -26,6 +26,7 @@ export class Roboter {
     private puffer: number[] = [];
     private wartend = new Map<number, (text: string) => void>();
     private schlange: Promise<unknown> = Promise.resolve();
+    private erwartet: { passt: (body: number[]) => boolean; ok: () => void } | null = null;
 
     /** Wird aufgerufen, wenn die Verbindung abreißt. */
     getrennt: () => void = () => {};
@@ -51,9 +52,21 @@ export class Roboter {
         geraet.addEventListener('gattserverdisconnected', () => {
             this.schreiben = null;
             this.wartend.clear();
+            this.erwartet = null;
             this.getrennt();
         });
-        const server = await geraet.gatt!.connect();
+        this.geraet = geraet;
+        await this.oeffnen();
+    }
+
+    /** Verbindet nach einem Neustart des Roboters wieder mit demselben Gerät. */
+    async wiederVerbinden(): Promise<void> {
+        if (!this.geraet) throw new Error('kein Gerät gewählt');
+        await this.oeffnen();
+    }
+
+    private async oeffnen(): Promise<void> {
+        const server = await this.geraet!.gatt!.connect();
         const dienst = await server.getPrimaryService(SERVICE);
         const melden = await dienst.getCharacteristic(NOTIFY);
         await melden.startNotifications();
@@ -61,8 +74,8 @@ export class Roboter {
             const wert = (ev.target as BluetoothRemoteGATTCharacteristic).value!;
             this.empfangen(new Uint8Array(wert.buffer));
         });
+        this.puffer = [];
         this.schreiben = await dienst.getCharacteristic(WRITE);
-        this.geraet = geraet;
     }
 
     trennen(): void {
@@ -96,10 +109,39 @@ export class Roboter {
                 if (this.wartend.delete(i)) fehler(new Error('keine Antwort'));
             }, warteMs);
         });
+        await this.schreibe(daten);
+        return antwort;
+    }
+
+    /** Schickt ein fertiges Paket und wartet auf einen Rahmen, zu dem `passt` Ja sagt (Datei-Übertragung). */
+    tausche(
+        daten: Uint8Array<ArrayBuffer>,
+        passt: (body: number[]) => boolean,
+        warteMs = 3000,
+        versuche = 3,
+    ): Promise<void> {
+        const lauf = this.schlange.then(async () => {
+            for (let i = 1; ; i++) {
+                const antwort = new Promise<boolean>((fertig) => {
+                    this.erwartet = { passt, ok: () => fertig(true) };
+                    setTimeout(() => fertig(false), warteMs);
+                });
+                await this.schreibe(daten);
+                const ok = await antwort;
+                this.erwartet = null;
+                if (ok) return;
+                if (i >= versuche) throw new Error('keine Antwort');
+            }
+        });
+        this.schlange = lauf.catch(() => {});
+        return lauf;
+    }
+
+    private async schreibe(daten: Uint8Array<ArrayBuffer>): Promise<void> {
+        if (!this.schreiben) throw new Error('nicht verbunden');
         for (let o = 0; o < daten.length; o += STUECK) {
             await this.schreiben.writeValue(daten.slice(o, o + STUECK));
         }
-        return antwort;
     }
 
     private empfangen(bytes: Uint8Array): void {
@@ -120,6 +162,10 @@ export class Roboter {
             if (this.puffer.length < n + 6) return;
             const body = this.puffer.slice(4, 4 + n);
             this.puffer.splice(0, n + 6);
+            if (this.erwartet?.passt(body)) {
+                this.erwartet.ok();
+                continue;
+            }
             if (body[0] !== 0x28 || body.length < 6) continue;
             const i = body[2] | (body[3] << 8);
             const len = body[4] | (body[5] << 8);

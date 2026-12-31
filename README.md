@@ -28,15 +28,14 @@ Die App läuft im Browser auf Tablet, Handy oder Rechner und spricht per Bluetoo
 
 - **Makeblock mBot2** mit CyberPi, Ultraschallsensor vorne und Vierfach-Farbsensor unten (so wie er aus dem Karton kommt). Entwickelt mit Firmware 44.01.017.
 - **Ein Gerät mit einem Browser, der Web Bluetooth kann:** Chrome oder Edge auf Android, Windows, macOS, Linux und ChromeOS. Auf iPad und iPhone geht es mit dem kostenlosen Browser **Bluefy** aus dem App Store, weil Safari kein Web Bluetooth kann.
-- **Einen Rechner**, um das Roboterprogramm einmal aufzuspielen (siehe unten).
 - **Helles Klebeband** für die Strecken, zum Beispiel Malerkrepp auf dunklem Holzboden. Dunkles Band auf hellem Boden geht auch.
 - Für eine eigene Adresse: ein kostenloses **Cloudflare-Konto** und Node.js 22.
 
 ## Schnellstart
 
-1. **Roboterprogramm aufspielen:** `robot/linie.py` auf den mBot2 laden, siehe [Roboterprogramm aufspielen](#roboterprogramm-aufspielen). Das ist nur einmal nötig.
-2. **App bereitstellen:** selbst bauen und veröffentlichen, siehe [Auf Cloudflare veröffentlichen](#auf-cloudflare-veröffentlichen).
-3. **Verbinden:** Roboter einschalten, die Adresse der App im Browser öffnen, „Verbinden“ tippen und den Eintrag „Makeblock_LE…“ wählen.
+1. **App bereitstellen:** selbst bauen und veröffentlichen, siehe [Auf Cloudflare veröffentlichen](#auf-cloudflare-veröffentlichen).
+2. **Verbinden:** Roboter einschalten, die Adresse der App im Browser öffnen, „Verbinden“ tippen und den Eintrag „Makeblock_LE…“ wählen.
+3. **Programm aufspielen:** Beim ersten Mal bietet die App an, das Roboterprogramm aufzuspielen. Das dauert zwei bis drei Minuten.
 4. **Fahren.**
 
 Wichtig: Der Roboter kann immer nur mit einem Gerät verbunden sein. Die Makeblock-App, mBlock und das Upload-Werkzeug müssen geschlossen sein, sonst findet der Browser ihn nicht.
@@ -128,18 +127,18 @@ Die Lampen zeigen, was er tut: blau = wartet, grün = folgt der Linie, weiß/bla
 
 Das Programm liegt in [`robot/linie.py`](robot/linie.py) (MicroPython). Es muss als Hauptprogramm auf dem CyberPi laufen.
 
-**Mit dem Werkzeug mbot2-ble (empfohlen):** [mbot2-ble](https://github.com/Coletronix/mbot2-ble) lädt Programme per Bluetooth hoch, ohne mBlock und ohne Kabel. Es gibt eine Erweiterung für VS Code und ein Kommandozeilen-Werkzeug. Die Installation steht in dessen README. Danach:
+**Aus der App (am einfachsten):** Nach dem Verbinden prüft die App, ob das Programm auf dem Roboter läuft. Fehlt es oder ist es zu alt, bietet sie „Programm aufspielen“ an. Das dauert zwei bis drei Minuten, der Roboter startet danach neu. Ein Rechner ist dafür nicht nötig. Wer das Programm absichtlich neu aufspielen will, hängt `?aufspielen` an die Adresse der App.
+
+**Mit dem Werkzeug mbot2-ble (für die Entwicklung):** [mbot2-ble](https://github.com/Coletronix/mbot2-ble) lädt Programme per Bluetooth vom Rechner hoch, ohne mBlock und ohne Kabel. Es gibt eine Erweiterung für VS Code und ein Kommandozeilen-Werkzeug. Die Installation steht in dessen README. Danach:
 
 ```console
 mbot2 scan                     # zeigt Roboter in der Nähe
 mbot2 upload robot/linie.py    # lädt hoch, der Roboter startet neu
 ```
 
-Das Hochladen dauert rund zwei Minuten. Dabei muss der Akkuschalter des mBot2 an sein, und kein anderes Gerät darf mit ihm verbunden sein (den Tab mit der App schließen).
+In beiden Fällen muss der Akkuschalter des mBot2 an sein, und kein anderes Gerät darf mit ihm verbunden sein. Der Roboter sollte stehen. Nach dem Neustart leuchtet er blau und wartet.
 
-**Mit mBlock:** Das sollte ebenfalls gehen (Python-Editor, Modus „Hochladen“), wir haben es aber nicht ausprobiert.
-
-Vor jedem Hochladen sollte der Roboter stehen. Nach dem Neustart leuchtet er blau und wartet.
+Wer `linie.py` so ändert, dass App und Roboter nicht mehr zusammenpassen, erhöht die Zahl `cyberpi.mybot` im Programm und `PROGRAMM_VERSION` in `src/ts/robot/aufspielen.ts`. Dann bietet die App das Aufspielen von selbst an.
 
 ## App entwickeln
 
@@ -164,6 +163,7 @@ src/ts/main.ts               Start, Verbinden-Screen
 src/ts/cockpit.ts            das Cockpit mit beiden Modi
 src/ts/robot/ble.ts          Bluetooth-Verbindung und Rahmenformat des CyberPi
 src/ts/robot/steuerung.ts    Takt der Fahrbefehle, Stellwerte der App
+src/ts/robot/aufspielen.ts   spielt das Roboterprogramm aus der App auf
 src/styles/                  Farben (_tokens.scss) und Layout (main.scss)
 src/icons/                   Phosphor Icons (MIT)
 robot/linie.py               das Programm auf dem Roboter
@@ -241,7 +241,7 @@ Eine Besonderheit des Farbsensors, die viel Zeit gekostet hat: Nur `get_gray` li
 | --- | --- |
 | „Dieser Browser kann kein Bluetooth“ | Chrome oder Edge benutzen, auf iPad und iPhone Bluefy statt Safari. |
 | Der Roboter taucht in der Liste nicht auf | Akkuschalter an? Ein anderes Gerät oder eine andere App ist noch verbunden: Makeblock-App, mBlock, einen zweiten Browser-Tab oder das Upload-Werkzeug schließen. Notfalls den Roboter aus- und einschalten. |
-| Verbunden, aber nichts reagiert | Auf dem Roboter läuft noch das alte oder ein anderes Programm. `robot/linie.py` aufspielen. App und Roboterprogramm müssen zusammenpassen. |
+| Verbunden, aber nichts reagiert | Auf dem Roboter läuft ein anderes Programm. Die App mit `?aufspielen` in der Adresse öffnen und das Programm neu aufspielen. |
 | Er fährt nicht vorwärts | Vorne ist etwas im Weg, der Abstandsbalken ist rot. Zurücksetzen oder drehen. |
 | Er bleibt immer wieder stehen | Funkverbindung schwach: mit dem Gerät näher herangehen. |
 | Er hält den Boden für eine Linie | Boden zu unruhig. `ERKUNDEN_LINIE = False` schaltet das Linienfolgen beim Erkunden ab, ein höherer `SCHWELLE`-Wert macht ihn strenger. |

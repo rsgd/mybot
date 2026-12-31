@@ -232,6 +232,7 @@ def fern_modus(modus, tempo=0):
 
 cyberpi.f = fern_befehl
 cyberpi.m = fern_modus
+cyberpi.mybot = 1       # Stand der Schnittstelle. Die App prüft ihn und bietet sonst an, das Programm neu aufzuspielen
 
 sirene = [False, False, 0]      # läuft sie, hoher Ton, wann der nächste Wechsel kommt
 
